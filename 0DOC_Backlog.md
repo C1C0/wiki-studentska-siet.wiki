@@ -225,10 +225,51 @@ export class AuthInterceptorService implements HttpInterceptor {
   }
 }
 ```
+Na serveri request spracuje students_controller. 
+```ruby
+'students_controller.rb'
 
+  include ValidateHelper
+  before_action :check_valid_header_password, only: [:login]
+
+  #used for changing users password
+  def edit
+    @user = Student.find_by(email: request.headers["email"])
+    if @user.update(password: student_params[:password], password_confirmation: student_params[:password_confirmation])
+      @user.update(password_changed: true)
+      render json: @user, except: [:id, :created_at, :updated_at], status: 200
+    else
+      render json: { student: "password NOT changed" }, status: 400
+    end
+  end
+```
+```ruby
+'validate_helper.rb'
+
+#checks digest, not password
+  def check_valid_header_password_digest
+    #existence of headers
+    if request.headers["email"] != nil && request.headers["password-digest"] != nil
+      #find user if exists
+      validStudent = Student.find_by(email: request.headers["email"])
+      if validStudent.nil?
+        render json: { message: "No valid user" }, status: 401
+      else
+        #check password-digest
+        if validStudent.password_digest != request.headers["password-digest"]
+          render json: { message: "No valid digest" }, status: 401
+        end
+      end
+    else
+      render json: { message: "No valid headers" }, status: 401
+    end
+  end
+```
 ## Kalendár
 
-Každý účet má svoj vlastný kalendár. Pre triedu je vygenerovaný jeden triedy. Vlastný kalendár si spravuje užívateľ/študent sám. Triedny je spravovaný povereným užívateľom alebo predsedom.
+Každý účet má svoj vlastný kalendár. Pre triedu je vygenerovaný jeden triedy. Vlastný kalendár si spravuje užívateľ/študent sám. Triedny je spravovaný povereným užívateľom alebo predsedom - prípadne podľa pravidiel aj inými žiakmi.
+
+
 
 ## Notes
 
